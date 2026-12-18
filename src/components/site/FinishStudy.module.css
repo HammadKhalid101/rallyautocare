@@ -1,0 +1,27 @@
+.study {
+  margin: 0;
+  position: relative;
+  min-width: 0;
+  background: radial-gradient(ellipse at 55% 35%,#372126,transparent 58%),linear-gradient(145deg,#242429,#101014 70%);
+  border: 1px solid #ffffff1a;
+  color: white;
+  --pad: clamp(16px,2vw,28px);
+}
+.study canvas { display:block; width:100%; height:auto; margin-top:24px }
+.header,.steps { display:flex; align-items:center; justify-content:space-between; font:600 12px var(--font-mono); text-transform:uppercase; letter-spacing:.06em }
+.header { position:absolute; top:10px; inset-inline:var(--pad) calc(var(--pad) - 10px) }
+.header span:before { content:''; display:inline-block; background:#ff464b; width:18px; height:9px; transform:skew(-25deg); margin-right:10px }
+.study button { background:none; border:0; padding:0; color:inherit; font:inherit; text-transform:inherit; cursor:pointer; min-height:44px; min-width:44px }
+.study button:hover,.study button[aria-pressed=true] { color:#ff6669 }
+.study figcaption { padding:0 var(--pad) 12px }
+.study strong { font:900 clamp(21px,2.2vw,32px)/1.1 var(--font-display); text-transform:uppercase; letter-spacing:-.035em }
+.study p { color:#cecbd0; margin:6px 0; font-size:15px; min-height:3em }
+.study input { display:block; appearance:none; margin:0; width:100%; height:26px; cursor:ew-resize; accent-color:#ff4449 }
+.study input::-webkit-slider-thumb { appearance:none; width:6px; height:18px; background:white }
+.steps { color:#bcbac1 }
+@media(max-width:935px) {
+  :global(.hero):has(.study) { gap:24px; padding-block:32px }
+  .study { grid-row:3; max-width:600px; width:100%; justify-self:center }
+  .study canvas { margin-top:36px }
+  .steps { font-size:11px }
+}

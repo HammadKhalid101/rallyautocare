@@ -1,12 +1,9 @@
-import Image from 'next/image';
+import { FinishStudy } from '@/components/site/FinishStudy';
 import { BookingPanel } from '@/components/booking/BookingPanel';
 import { PathChooser } from '@/components/booking/PathChooser';
 import { BusinessBand, DetailCards, MembershipCards, SectionHead, SpecialtyGrid } from '@/components/site/sections';
 import { currentUser, visibleTestCode } from '@/lib/auth';
 import { panelCustomer } from '@/lib/panel';
-
-// Stock photo standing in until Rally's own before/after shots are supplied.
-const HERO = 'https://images.unsplash.com/photo-1739838372850-1a1986e866a7?fm=jpg&q=75&w=1400&auto=format&fit=crop';
 
 export default async function HomePage() {
   const customer = await panelCustomer(await currentUser());
@@ -15,7 +12,7 @@ export default async function HomePage() {
     <>
       <section className="band" id="top">
         <div className="wrap hero">
-          <div className="hero__copy">
+          <div className="hero__copy hero__copy--study">
             <span className="rly-label hero__kicker">Mobile detailing · Northern Virginia &amp; DMV</span>
             <h1 className="rly-display hero__title">Detailing that comes to you.</h1>
             <p className="hero__lede">
@@ -37,20 +34,7 @@ export default async function HomePage() {
               </div>
             </div>
           </div>
-          <div className="hero__photo">
-            <Image src={HERO} alt="Black car with a deep gloss finish after a detail" fill priority sizes="(max-width: 900px) 100vw, 560px" />
-            <div className="hero__caption">
-              <div className="stack" style={{ gap: 6 }}>
-                <span className="rly-label hero__kicker">Premium Detail</span>
-                <span className="strong" style={{ fontSize: 15, lineHeight: 1.3 }}>
-                  Clay bar, gloss enhancement, 6-month sealant
-                </span>
-              </div>
-              <span className="rly-data nowrap" style={{ fontSize: 20 }}>
-                $350
-              </span>
-            </div>
-          </div>
+          <FinishStudy />
         </div>
       </section>
 

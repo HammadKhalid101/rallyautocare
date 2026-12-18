@@ -71,6 +71,7 @@ img { max-width: 100%; }
 .hero__lede { max-width: 460px; font: 400 18px/1.5 var(--font-body); color: var(--fg-on-inverse-2); text-wrap: pretty; }
 .hero__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-top: 24px; margin-top: 8px; border-top: 1px solid var(--border-inverse); }
 .hero__fact { display: flex; flex-direction: column; gap: 6px; font: 500 14px/1.35 var(--font-body); }
+@media(max-width:935px) { .hero__copy--study { display:contents } }
 .hero__photo { position: relative; aspect-ratio: 4 / 5; max-height: 600px; width: 100%; clip-path: var(--clip-apex-l); background: var(--bg-inverse-2); overflow: hidden; }
 .hero__photo img { object-fit: cover; object-position: center; }
 .hero__caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 24px 20px; background: linear-gradient(to top, rgba(13, 13, 14, 0.85), rgba(13, 13, 14, 0)); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
