@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import styles from './WheelLink.module.css';
 import { FinishStudy } from '@/components/site/FinishStudy';
 import { BookingPanel } from '@/components/booking/BookingPanel';
 import { PathChooser } from '@/components/booking/PathChooser';
@@ -16,7 +18,10 @@ export default async function HomePage() {
             <span className="rly-label hero__kicker">Mobile detailing · Northern Virginia &amp; DMV</span>
             <h1 className="rly-display hero__title">Detailing that comes to you.</h1>
             <p className="hero__lede">
-              We bring the water, power and gear to your driveway or office. Stay clean every month with a membership, or book a one-time detail.
+              We bring the water, power and gear to your driveway or office. Stay clean every month with a membership, or book a one-time detail.{' '}
+              <Link className={styles.film} href="/wheel/v3" prefetch={false}>
+                <span aria-hidden="true">▶</span> Wheel film
+              </Link>
             </p>
             <PathChooser tone="dark" />
             <div className="hero__facts">

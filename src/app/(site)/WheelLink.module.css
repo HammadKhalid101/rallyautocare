@@ -1,0 +1,12 @@
+.film {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  color: var(--fg-on-inverse);
+  font: 500 13px var(--font-mono);
+  white-space: nowrap;
+}
+
+.film span { color: var(--rly-red-300); font-size: 10px; }
+.film:hover, .film:focus-visible { color: var(--rly-red-300); text-decoration: underline; }
