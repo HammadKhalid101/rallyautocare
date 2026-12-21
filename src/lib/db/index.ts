@@ -1,3 +1,4 @@
+import { uat } from '@/lib/uat';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
@@ -5,17 +6,17 @@ import * as schema from './schema';
 
 // Postgres (Supabase). DATABASE_URL should be the *transaction pooler* address (port 6543): it is what
 // serverless functions need, and it is why prepared statements are switched off below.
-const url = process.env.DATABASE_URL;
+const url = uat ? process.env.DATABASE_DIRECT_URL : process.env.DATABASE_URL;
 if (!url) console.warn('DATABASE_URL is not set — every database call will fail. See .env.example.');
 
 const local = !!url && /@(localhost|127\.0\.0\.1)[:/]/.test(url);
 // A different schema than `public` — used by `pnpm check` to run against a throwaway copy of the tables.
-const schemaName = process.env.DATABASE_SCHEMA;
+const schemaName = process.env.DATABASE_SCHEMA === 'rally_check' ? 'rally_check' : uat ? 'rally_uat' : process.env.DATABASE_SCHEMA;
 
 function connect() {
   return postgres(url ?? 'postgres://database-url-not-set.invalid:5432/postgres', {
     prepare: false,
-    max: Number(process.env.DATABASE_POOL ?? 5),
+    max: uat ? 2 : Number(process.env.DATABASE_POOL ?? 5),
     idle_timeout: 20,
     connect_timeout: 15,
     ssl: local ? false : 'require',

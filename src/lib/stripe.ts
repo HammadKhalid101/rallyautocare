@@ -1,3 +1,4 @@
+import { uat } from '@/lib/uat';
 import Stripe from 'stripe';
 import { and, eq, isNull } from 'drizzle-orm';
 import { nearestPeriodStart, periodFor } from './billing';
@@ -13,7 +14,8 @@ import { fmtDatePlain, localToEpoch, nowLocal, today } from './time';
 // the record of what is owed and paid; everything here either sends a customer to Stripe to pay a row, or
 // writes back what Stripe says happened. Without STRIPE_SECRET_KEY the app works exactly as before.
 
-const key = process.env.STRIPE_SECRET_KEY || '';
+const configuredKey = process.env.STRIPE_SECRET_KEY || '';
+const key = uat && !/^(sk|rk)_test_/.test(configuredKey) ? '' : configuredKey;
 const CURRENCY = 'usd';
 
 export const stripeEnabled = () => !!key;

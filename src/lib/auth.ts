@@ -1,3 +1,4 @@
+import { uat } from '@/lib/uat';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -23,11 +24,12 @@ const adminPhones = () =>
 
 export { bypassCode, visibleTestCode };
 
-export const isAdminPhone = (phone: string) => adminPhones().includes(phone);
+export const isAdminPhone = (phone: string) => uat ? phone === '+12025550100' : adminPhones().includes(phone);
 
 export type SessionUser = User & { isAdmin: boolean };
 
 export async function requestOtp(phone: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (uat) return { ok: false, error: 'Use Customer, Member or Crew in the UAT bar to sign in.' };
   const now = Date.now();
   const [existing] = await db.select().from(otpCodes).where(eq(otpCodes.phone, phone));
   if (existing && now - existing.sentAt < OTP_RESEND_MS) return { ok: true }; // just sent one
@@ -39,6 +41,7 @@ export async function requestOtp(phone: string): Promise<{ ok: true } | { ok: fa
 }
 
 export async function verifyOtp(phone: string, code: string): Promise<boolean> {
+  if (uat) return false;
   const clean = code.replace(/\D/g, '');
   if (clean.length !== 6) return false;
   // Every guess — the test code included — is checked against a code that was actually requested, and

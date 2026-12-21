@@ -1,6 +1,7 @@
+import { uat } from '@/lib/uat';
 import { redirect } from 'next/navigation';
 import { eq } from 'drizzle-orm';
-import { payByCard } from '@/app/actions/pay';
+import { payByCard, simulatePayment } from '@/app/actions/pay';
 import { PageHead } from '@/components/app/PageHead';
 import { ActionForm, Submit } from '@/components/ui/ActionForm';
 import { ChargeBadge } from '@/components/ui/badges';
@@ -75,6 +76,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                         <Submit className="rly-btn rly-btn--primary rly-btn--sm" pending="Opening…">
                           Pay by card
                         </Submit>
+                      </ActionForm>
+                    ) : uat ? (
+                      <ActionForm action={simulatePayment}>
+                        <input type="hidden" name="chargeId" value={c.id} />
+                        <Submit className="rly-btn rly-btn--primary rly-btn--sm" pending="Saving…">Simulate payment</Submit>
                       </ActionForm>
                     ) : (
                       <ChargeBadge status="due" />

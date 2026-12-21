@@ -156,7 +156,7 @@ export const findDetail = (id: string) => DETAILS.find((s) => s.id === id);
 export const findPlan = (id: string) => PLANS.find((p) => p.id === id);
 export const findAddon = (id: string) => ADDONS.find((a) => a.id === id);
 export const sizeLabel = (size: Size) => (size === 'suv' ? 'SUV / larger' : 'Car');
-export const methodLabel = (id: string | null | undefined) => (id === STRIPE_METHOD ? 'Card (Stripe)' : (PAYMENT_METHODS.find((m) => m.id === id)?.name ?? '—'));
+export const methodLabel = (id: string | null | undefined) => id === 'demo' ? 'Demo · no money moved' : (id === STRIPE_METHOD ? 'Card (Stripe)' : (PAYMENT_METHODS.find((m) => m.id === id)?.name ?? '—'));
 
 /** What a booking is called and how long it takes, for any kind. */
 export function serviceInfo(kind: BookingKind, serviceId: string): { name: string; minutes: number; duration: string } | null {

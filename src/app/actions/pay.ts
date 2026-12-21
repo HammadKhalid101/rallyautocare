@@ -1,5 +1,7 @@
 'use server';
 
+import { uat } from '@/lib/uat';
+import { stripeEnabled } from '@/lib/stripe';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Stripe from 'stripe';
@@ -34,6 +36,18 @@ async function go(make: () => Promise<string>): Promise<ActionState> {
     throw err;
   }
   redirect(url);
+}
+
+export async function simulatePayment(_prev: ActionState, form: FormData): Promise<ActionState> {
+  if (!uat || stripeEnabled()) return { error: 'Simulation unavailable.' };
+  const user = await currentUser();
+  if (!user || user.isAdmin) return { error: 'Choose a demo customer.' };
+  return run(async () => {
+    const paid = await db.update(charges).set({ status: 'paid', method: 'demo', paidAt: Date.now() })
+      .where(and(eq(charges.id, str(form, 'chargeId')), eq(charges.userId, user.id), eq(charges.status, 'due')))
+      .returning({ id: charges.id });
+    if (!paid.length) throw new DomainError('No outstanding charge found.');
+  });
 }
 
 export async function payByCard(_prev: ActionState, form: FormData): Promise<ActionState> {

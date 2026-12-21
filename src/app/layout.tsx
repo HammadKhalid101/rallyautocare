@@ -1,3 +1,5 @@
+import { UatBar } from './UatBar';
+import { uat } from '@/lib/uat';
 import type { Metadata, Viewport } from 'next';
 import { Archivo, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
@@ -19,7 +21,7 @@ export const viewport: Viewport = { themeColor: '#0D0D0E' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${archivo.variable} ${jetbrains.variable}`}>
-      <body>{children}</body>
+      <body>{uat && <UatBar />}{children}</body>
     </html>
   );
 }

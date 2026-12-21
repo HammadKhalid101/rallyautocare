@@ -1,3 +1,4 @@
+import { uat } from '@/lib/uat';
 // SMS delivery through Twilio, switched on by TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and either
 // TWILIO_FROM (a number) or TWILIO_MESSAGING_SERVICE_SID. Without them nothing is sent: messages are
 // only written to the server log (and recorded in the messages table by notify.ts).
@@ -7,7 +8,7 @@ export type SmsResult = { status: 'sent' | 'logged' | 'failed'; providerId?: str
 
 const env = (k: string) => (process.env[k] ?? '').trim();
 
-export const smsConnected = () => !!(env('TWILIO_ACCOUNT_SID') && env('TWILIO_AUTH_TOKEN') && (env('TWILIO_FROM') || env('TWILIO_MESSAGING_SERVICE_SID')));
+export const smsConnected = () => !uat && !!(env('TWILIO_ACCOUNT_SID') && env('TWILIO_AUTH_TOKEN') && (env('TWILIO_FROM') || env('TWILIO_MESSAGING_SERVICE_SID')));
 
 export async function sendSms(to: string, body: string): Promise<SmsResult> {
   // For testing with a real provider: every text goes to this one number instead of the client's.
