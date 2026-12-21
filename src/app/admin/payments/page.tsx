@@ -28,9 +28,9 @@ export default async function AdminPaymentsPage() {
   const paid = rows.filter((c) => c.status === 'paid').sort((a, b) => (b.paidAt ?? 0) - (a.paidAt ?? 0));
   const month = nowLocal().date.slice(0, 7);
   const thisMonth = paid.filter((c) => c.paidAt && nowLocal(new Date(c.paidAt)).date.startsWith(month));
-  const refunds = paid.filter((c) => c.kind === 'duplicate');
+  const refunds = paid.filter((c) => c.kind === 'duplicate' && c.refundedCents < c.amountCents + c.taxCents);
   // Money collected, including any sales tax; a duplicate is on its way back to the client, so it doesn't count.
-  const sum = (list: typeof rows) => list.filter((c) => c.kind !== 'duplicate').reduce((t, c) => t + c.amountCents + (c.status === 'paid' ? c.taxCents : 0), 0);
+  const sum = (list: typeof rows) => list.filter((c) => c.kind !== 'duplicate').reduce((t, c) => t + c.amountCents + (c.status === 'paid' ? c.taxCents - c.refundedCents : 0), 0);
   const tax = stripeEnabled() ? await taxStatus().catch(() => null) : null;
 
   return (

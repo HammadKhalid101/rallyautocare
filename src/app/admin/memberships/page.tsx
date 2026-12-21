@@ -77,6 +77,7 @@ export default async function MembershipsPage() {
                   <td className="num right">{usd(m.priceCents)}</td>
                   <td>
                     <MembershipBadge status={m.status} />
+                    {m.status === 'active' && <div className="small">{m.stripeSubscriptionId ? 'Autopay on' : 'Manual billing'}</div>}
                   </td>
                   <td className="num">{usage ? `${usage.used} of ${usage.allowed} · resets ${fmtDatePlain(usage.period.end)}` : '—'}</td>
                   <td className="num right">{owed ? usd(owed) : '—'}</td>

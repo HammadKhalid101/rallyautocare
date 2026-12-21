@@ -132,6 +132,8 @@ export const charges = pgTable(
     method: text('method'),
     payLink: text('pay_link').notNull().default(''), // a hosted invoice the customer can pay (Stripe or QuickBooks)
     stripeSessionId: text('stripe_session_id'), // open Checkout Session, if the customer has started paying
+    refundedCents: integer('refunded_cents').notNull().default(0),
+    paymentFailed: boolean('payment_failed').notNull().default(false),
     stripeInvoiceId: text('stripe_invoice_id'),
     stripePaymentIntentId: text('stripe_payment_intent_id'),
     periodStart: day('period_start'), // membership charges: first day of the billing period

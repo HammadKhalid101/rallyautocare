@@ -1,6 +1,6 @@
 import { uat } from '@/lib/uat';
 import Stripe from 'stripe';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 import { nearestPeriodStart, periodFor } from './billing';
 import { findPlan, planMonthly, sizeLabel, STRIPE_METHOD, type Size } from './catalog';
 import { db } from './db';
@@ -248,7 +248,7 @@ async function settleCharge(input: { chargeId: string; paymentIntentId: string |
   const { chargeId, paymentIntentId, invoiceId = null } = input;
   const settled = await db
     .update(charges)
-    .set({ status: 'paid', method: STRIPE_METHOD, paidAt: Date.now(), taxCents: input.taxCents, stripePaymentIntentId: paymentIntentId, stripeSessionId: null })
+    .set({ status: 'paid', paymentFailed: false, method: STRIPE_METHOD, paidAt: Date.now(), taxCents: input.taxCents, stripePaymentIntentId: paymentIntentId, stripeSessionId: null })
     .where(and(eq(charges.id, chargeId), eq(charges.status, 'due')))
     .returning({ id: charges.id });
   if (settled.length) return;
@@ -449,13 +449,27 @@ async function applyInvoice(invoice: Stripe.Invoice, outcome: 'paid' | 'failed')
   if (outcome === 'paid') {
     await db.insert(charges).values({ ...row, status: 'paid', method: STRIPE_METHOD, paidAt: Date.now() }).onConflictDoNothing();
     // The month may already be on the books as due — after a failed attempt, or billed before autopay began.
-    await db.update(charges).set({ status: 'paid', method: STRIPE_METHOD, paidAt: Date.now(), taxCents: tax, stripeInvoiceId: invoice.id, payLink: '' }).where(period);
+    await db.update(charges).set({ status: 'paid', paymentFailed: false, method: STRIPE_METHOD, paidAt: Date.now(), taxCents: tax, stripeInvoiceId: invoice.id, payLink: '' }).where(period);
   } else {
     // The card was declined. Show the month as owed, with Stripe's page to pay it; Stripe also retries.
     const payLink = invoice.hosted_invoice_url ?? '';
-    await db.insert(charges).values({ ...row, payLink }).onConflictDoNothing();
-    await db.update(charges).set({ payLink, stripeInvoiceId: invoice.id }).where(period);
+    await db.insert(charges).values({ ...row, paymentFailed: true, payLink }).onConflictDoNothing();
+    await db.update(charges).set({ paymentFailed: true, payLink, stripeInvoiceId: invoice.id }).where(period);
   }
+}
+
+// Read the current Stripe total so webhook retries never add the same refund twice.
+async function reconcileRefund(refund: Stripe.Refund) {
+  const intent = asId(refund.payment_intent);
+  if (!intent) return;
+  const payments = await stripe().invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: intent } });
+  const invoice = asId(payments.data[0]?.invoice);
+  const match = or(eq(charges.stripePaymentIntentId, intent), invoice ? eq(charges.stripeInvoiceId, invoice) : undefined);
+  let total = 0;
+  for await (const item of stripe().refunds.list({ payment_intent: intent, limit: 100 })) {
+    if (item.status === 'succeeded') total += item.amount;
+  }
+  await db.update(charges).set({ refundedCents: total }).where(and(match, eq(charges.status, 'paid'), eq(charges.method, STRIPE_METHOD)));
 }
 
 /** A subscription that ended in Stripe (cancelled there, or given up on after failed payments) hands billing back to the app. */
@@ -477,6 +491,11 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
     case 'checkout.session.expired':
       // Nothing was paid; the charge stays due and the customer can start again.
       await db.update(charges).set({ stripeSessionId: null }).where(eq(charges.stripeSessionId, event.data.object.id));
+      break;
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed':
+      await reconcileRefund(event.data.object);
       break;
     case 'invoice.paid':
       await applyInvoice(event.data.object, 'paid');

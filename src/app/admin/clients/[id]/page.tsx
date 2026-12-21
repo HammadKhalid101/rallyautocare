@@ -33,7 +33,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   ]);
   const open = money.filter((c) => c.status !== 'void');
   const due = open.filter((c) => c.status === 'due').reduce((t, c) => t + c.amountCents, 0);
-  const paid = open.filter((c) => c.status === 'paid' && c.kind !== 'duplicate').reduce((t, c) => t + c.amountCents, 0);
+  const paid = open.filter((c) => c.status === 'paid' && c.kind !== 'duplicate').reduce((t, c) => t + c.amountCents + c.taxCents - c.refundedCents, 0);
 
   return (
     <>

@@ -62,7 +62,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 <div key={c.id} className="list__item">
                   <div className="list__main">
                     <span className="list__title">{c.description}</span>
-                    <span className="list__sub">Billed {fmtStamp(c.createdAt)}</span>
+                    <span className="list__sub">{c.paymentFailed ? 'Payment failed · Retry payment' : 'Billed'} {fmtStamp(c.createdAt)}</span>
                   </div>
                   <div className="list__end" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <span className="rly-data strong">{usd(c.amountCents)}</span>
@@ -114,9 +114,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                     {paid.map((c) => (
                       <tr key={c.id}>
                         <td className="num">{fmtStamp(c.paidAt)}</td>
-                        <td>{c.kind === 'duplicate' ? `${c.description} — we’ll refund this` : c.description}</td>
-                        <td>{methodLabel(c.method)}</td>
-                        <td className="num right">{usd(c.amountCents + c.taxCents)}</td>
+                        <td>{c.refundedCents ? c.description : c.kind === 'duplicate' ? `${c.description} — we’ll refund this` : c.description}</td>
+                        <td>{methodLabel(c.method)}{c.refundedCents > 0 && <strong> · Refunded {usd(c.refundedCents)}</strong>}</td>
+                        <td className="num right">{usd(c.amountCents + c.taxCents - c.refundedCents)}</td>
                       </tr>
                     ))}
                   </tbody>

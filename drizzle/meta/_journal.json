@@ -15,6 +15,13 @@
       "when": 1792625016225,
       "tag": "0001_marvelous_vertigo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797877324194,
+      "tag": "0002_payment_outcomes",
+      "breakpoints": true
     }
   ]
 }
