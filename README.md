@@ -103,3 +103,22 @@ A bare `vercel deploy` on this project goes to *production*, which has no enviro
 5. Set `ADMIN_PHONES` to the real crew numbers.
 6. Check the van's base in `src/lib/geo.ts` (`BASE`, currently central Ashburn): routes start and end there.
 7. Replace the stand-ins: the type-set wordmark (`src/components/Wordmark.tsx`) and the stock hero photo (`src/app/(site)/page.tsx`).
+
+### Billing checks
+
+Run `pnpm check` on local Postgres. The harness uses a disposable rally_check schema,
+a fake Stripe key and local invoice and refund responses. It exercises renewal declines,
+replays, payment recovery, partial and full refunds, and cancellation. Run `pnpm typecheck` too.
+
+For a UAT smoke test use a fresh fictional member with a Stripe sandbox clock. Complete the initial
+detail, settle both opening charges and book a future visit. Enable autopay in the customer account.
+Verify zero due at enrollment. Advance through renewal and invoice collection, then repeat with a
+declining sandbox card. Compare customer Payments with crew Payments after each step. Expect one
+paid month, then one failed month with a payment link. Retry the same invoice successfully. Refund
+part of the first renewal in Stripe, then refund the rest. Check both histories and net totals.
+Cancel through Rally and verify the visit clears, the subscription ends and no next invoice appears.
+Stripe clock advances do not move Rally's wall clock. Paid dates reflect event processing time.
+
+Subscribe the Stripe endpoint to refund.created, refund.updated and refund.failed as well as the
+checkout, invoice and subscription events in scripts/stripe-listen.mjs. Only successful refunds
+reduce net paid. Refunds originate in Stripe and do not cancel service. Cancellation does not refund.

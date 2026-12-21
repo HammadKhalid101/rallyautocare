@@ -19,6 +19,8 @@ if (!url) {
 process.env.DATABASE_URL = url;
 process.env.DATABASE_SCHEMA = SCHEMA;
 process.env.DATABASE_POOL = '6';
+process.env.TWILIO_ACCOUNT_SID = '';
+process.env.STRIPE_SECRET_KEY = 'sk_test_local_harness';
 
 async function main() {
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url!);
@@ -223,6 +225,49 @@ async function main() {
     check('the reminder carries the prep checklist', /car seats/.test(messageBody('reminder', row)) && /trash/.test(messageBody('confirmation', row)));
     const eta = await notifyBooking(r.id, 'eta', { etaMin: 18 });
     check('an ETA text says how far out the crew is', !!eta && /about 18 min/.test(eta.body));
+
+    // Exercise verified event handling offline, including replay and out-of-order delivery.
+    const { handleStripeEvent, stripe } = await import('../src/lib/stripe');
+    const { cancelMembership } = await import('../src/lib/billing');
+    const deliver = (id: string, type: string, object: object) =>
+      handleStripeEvent({ id, type, data: { object } } as Parameters<typeof handleStripeEvent>[0]);
+    await db.update(memberships).set({ stripeSubscriptionId: 'sub_check', autopayFrom: '2035-01-31' }).where(eq(memberships.id, m.id));
+    const invoice = {
+      id: 'in_check', total: 12000, hosted_invoice_url: 'https://example.invalid/pay',
+      parent: { subscription_details: { subscription: 'sub_check' } },
+      lines: { data: [{ period: { start: Date.UTC(2035, 0, 31, 17) / 1000 } }] },
+    };
+    const renewals = () => db.select().from(charges).where(eq(charges.stripeInvoiceId, invoice.id));
+    await deliver('decline', 'invoice.payment_failed', invoice);
+    await deliver('decline', 'invoice.payment_failed', invoice);
+    const failedRows = await renewals();
+    check('replayed decline leaves one due month with a retry link', failedRows.length === 1 &&
+      failedRows[0].status === 'due' && failedRows[0].paymentFailed && failedRows[0].payLink === invoice.hosted_invoice_url);
+    await deliver('retry', 'invoice.paid', invoice);
+    await deliver('paid-again', 'invoice.paid', invoice);
+    await deliver('late', 'invoice.payment_failed', invoice);
+    const paid = await renewals();
+    check('recovery closes the same month even after a late decline', paid.length === 1 &&
+      paid[0].id === failedRows[0]?.id && paid[0].userId === b.id && paid[0].amountCents === 12000 &&
+      paid[0].status === 'paid' && !paid[0].paymentFailed && !paid[0].payLink);
+    const refunds = [{ status: 'succeeded', amount: 3000 }, { status: 'failed', amount: 9000 }];
+    Object.assign(stripe().invoicePayments, { list: async () => ({ data: [{ invoice: invoice.id }] }) });
+    Object.assign(stripe().refunds, { list: () => refunds });
+    const refund = { payment_intent: 'pi_check' };
+    await deliver('partial', 'refund.created', refund);
+    await deliver('failed-refund', 'refund.failed', refund);
+    check('failed refunds do not reduce a payment', (await renewals())[0]?.refundedCents === 3000);
+    refunds.push({ status: 'succeeded', amount: 9000 });
+    await deliver('full', 'refund.updated', refund);
+    await deliver('again', 'refund.updated', refund);
+    const [full] = await renewals();
+    check('full refund preserves the original receipt without double counting', full?.refundedCents === 12000 && full.status === 'paid');
+    await deliver('ended', 'customer.subscription.deleted', { id: 'sub_check' });
+    const [detached] = await db.select().from(memberships).where(eq(memberships.id, m.id));
+    check('stopping autopay leaves membership active', detached.status === 'active' && !detached.stripeSubscriptionId && !detached.autopayFrom);
+    await cancelMembership(m.id, b.id);
+    check('cancelling membership clears its future visit and retains history',
+      (await getBooking(v1.id))?.status === 'cancelled' && (await renewals())[0]?.refundedCents === 12000);
   } finally {
     await client.end({ timeout: 5 });
     await admin.unsafe(`drop schema if exists ${SCHEMA} cascade`);

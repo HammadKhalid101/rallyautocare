@@ -35,7 +35,7 @@ export function ChargeAdmin({ rows, empty, who, cards = false }: { rows: (Charge
               {usd(c.amountCents)}
               {c.taxCents > 0 ? ` + ${usd(c.taxCents)} tax` : ''}
             </span>
-            {c.refundedCents > 0 ? <span className="rly-badge">Refunded {usd(c.refundedCents)}</span> : c.kind === 'duplicate' ? <span className="rly-badge rly-badge--accent">Refund in Stripe</span> : <ChargeBadge status={c.status} />}
+            {c.refundedCents > 0 ? <span className="rly-badge">Refunded {usd(c.refundedCents)} · Net {usd(c.amountCents + c.taxCents - c.refundedCents)}</span> : c.kind === 'duplicate' ? <span className="rly-badge rly-badge--accent">Refund in Stripe</span> : <ChargeBadge status={c.status} />}
           </div>
 
           {c.status === 'due' && (

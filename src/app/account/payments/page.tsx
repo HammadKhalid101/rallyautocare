@@ -104,10 +104,10 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 <table className="rly-table">
                   <thead>
                     <tr>
-                      <th>Paid</th>
+                      <th>Paid on</th>
                       <th>For</th>
                       <th>Method</th>
-                      <th className="right">Amount</th>
+                      <th className="right">Net paid</th>
                     </tr>
                   </thead>
                   <tbody>
